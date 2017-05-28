@@ -136,7 +136,7 @@ where `<TAG FREE REST OF LINE>` does not contain valid block or inline tags.
 
 Then `<chunk>` is replaced with several lines, each line is one of the elements described above: `<TAG FREE TEXT>`, `<BLOCKTAG>` or `<INLINETAG>`.
 
-If there are only one chunk, the resulting lines are prepended to `tag`'s contents before `<tag contents line 1>`.
+If there is only one chunk, the resulting lines are prepended to `tag`'s contents before `<tag contents line 1>`.
 
 If the number of chunks is greater than 1, every chunk is attached to its own `_item` tag, all `<tag contents line X>` are attached to the last `_item` tag and all `_item` tags are attached to `tag`.
 
@@ -241,9 +241,8 @@ is translated to
 
 #### Inline tags
 Inline tags are started with *tag beginning character* and ended by bracket: `{` or `[`. Type of bracket affects the 
-processing. Tag contents is everything between its opening bracket and corresponding closing bracket. 
-It can spread over several lines, however it is forbidden to open new block tags inside inline tags (but it is possible
-to do so with special processing of square brackets, see below).
+processing. *Tag contents* is everything between its opening bracket and corresponding closing bracket. 
+It can spread over several lines — in this case all physical lines are joined into one logical lines (i.e. all linebreaks are treated as if there were escaped).
 
 Brackets (of the same kind) inside the tag should be either balanced or escaped.
 
@@ -253,7 +252,7 @@ For example,
     
 is valid markup: the contents of tag `tag` will be `with some {brackets} inside`.
 
-#### Square bracket inline tags
+##### Square bracket inline tags
 The content of tags with square brackets are processed just like the first line of a block tag.
 
 For example
@@ -261,6 +260,11 @@ For example
     Look at \a[Wikipedia, free encyclopedia\href http://ru.wikipedia.org].
     
 Is equivalent to
+
+    Look at
+    \a Wikipedia, free encyclopedia \href http://ru.wikipedia.org
+
+that in turns is equivalent to
 
     Look at
     \a
@@ -280,12 +284,6 @@ Is equivalent to
             \nonumber
         \_item 
             thm:existence
- 
-There is no difference between block tags and inline tags in terms of resulting tree.
-
-#### Allowed tags
-Only those tags are processed that are explicitly *allowed*. There are two sets defined: allowed block tags and allowed inline tags.
-The sequences that look like tags but are not in the appropriate set is considered as simple text.
 
 #### Indents and whitespaces
 Indent of the first line after the block tag is a *base indent* of this tag. All lines that belong to tag will be stripped 
@@ -303,14 +301,5 @@ Here the contents of `pythoncode` tag is
         print(i)
 
 Note four whitespaces before `print`.
-
-If a line has an indent that is less than *base indent*, it MUST be equal to the indent of one of open block tags. Than 
-all the tags up to that one (including that one) will be closed.
-
-For example, the following is forbidden:
-
-    \code
-        some string with indent 4
-      some string with indent 2
 
 It is possible to use any indent values but multiples of 4 are recommended (like [PEP-8](https://www.python.org/dev/peps/pep-0008/)).
