@@ -1,20 +1,28 @@
+### Notation and definitions
+In what follows, angle brackets are used to specify placeholders (e.g. `<tagname>`), `r"…"` is used to specify regular expressions and words that satisfy them. 
+
+*EOL* is `r"\n|\r\n"` (i.e. any of `\n` or `\r\n`). *Line* is a sequence of symbols that terminates with unescaped (see below) EOL or end of document and does not contain other unescaped EOLs. *Indent* of a line is a number of whitespaces at the beginning of the line, before first non-space (`r"\S"`) character. Tabs are forbidden at the beginning of a line (just like in YAML).
+
 ### Syntax
 #### Special characters
-The following characters have special meaning in **indetml**:
+The following characters have special meaning:
 
 1. **Tag beginning character.** This character is used to mark the beginning of any tag. By default it is backslash `\`
 (like in LaTeX), but can be configured to any other character. If you need to enter this character literally, you have 
-to escape it with the same character (like `\\`). You can also escape other special characters listed below with *tag beginning character*.
-2. **Separator character** is used to separate the *rest of line* which contains *block tag* or square-bracket *inline tags* (see below). By default it is pipe `|`.
+to escape it with the same character (like `\\`). You can also escape other special characters listed below and EOLs with *tag beginning character*.
+2. **Separator character** is used to separate the *rest of line* of *block tag* or square-bracket *inline tags* contents (see below). By default it is pipe `|`.
 3. Opening and closing brackets: `{`, `}`, and `[`, `]`, used to indicate the content that belongs to *inline tags*, see below.
-4. Linebreaks are significant. **End of line** character is any of `\n` or `\r\n`. You can escape them like `\\n` to avoid special meaning.
 
-In the documentation we will use default values of *tag beginning character* (`\`) and *separator character* (`|`).
+In the documentation we will use the default values of *tag beginning character* (`\`) and *separator character* (`|`).
 
-#### Notation
-In what follows, angle brackets are used to specify placeholders (e.g. `<tagname>`), `r"…"` is used to specify regular expressions.
+#### Tags
+Document is a representation of a tree which internal nodes are *tags* and leaves are tags or strings. Specifically, every tag's content is ordered list of strings and tags.
 
-*Indent* of a line is a number of whitespaces at the beginning of the line, before first non-space (`r"[^\s]"`) character. Tabs are forbidden at the beginning of the line in **indentml** (just like in YAML).
+To define *indentml dialect* one have to specify set of allowed tags (allowed block tags and allowed inline tags, see below) together with tag beginning character and separator character. By convention, dialect-defined tag names should not begin with underscore `_` as it is reserved for internal uses (like `_root` or `_item` tags).
+
+*Parsing* is a translation from indentml dialect markup to internal tree representation. For the sake of documentation, parsed document can also be represented as attribute-free XML.
+
+Two types of tags exist in markup: *block tags* and *inline tags*. They are equivalent in the resulting tree. However, sets of allowed block tags and inline tags can be different in the definition of dialect.
 
 #### Block tags
 ##### Grammar
@@ -26,35 +34,49 @@ In what follows, angle brackets are used to specify placeholders (e.g. `<tagname
         <tag contents line N>
     <non-tag line>
 
-Here `<tagname>` is a sequence that satisfy regex `r"([^\s\{\[\|\&\\]+)"`, `<rest of line>` must be either empty or begin with `r"\s+"`; in the latter case space-prefix must be ignored during parsing.
+Here `<tagname>` is a sequence that satisfy regex `r"([^\s\{\[\|\&\\]+)"`, `<rest of line>` must be either empty or begin with `r"[\s\\\|]"`; in the latter case prefix `r"\s*"` must be ignored during parsing. `<tagname>` must belong to the set of allowed block tags, otherwise line `\<tagname><rest of line>` is treated as ordinary line, not as the beginning of a tag.
 
 Indent of `<tag contents line k>` must be equal or greater then indent of `<tag contents line 1>`.
 
 `<non-tag line>` is optional (current tag may be the last element of the document). If `<non-tag line>` exists, its indent must be equal to or less then indent of line `\<tagname><rest of line>`.
 
 ##### Examples
-Valid markup:
+Let `allowed_tags={'tag'}`. The following markup is valid:
 
-    \tag First line
+    \tag Rest of line
+        First line
         Second line
-        Third line
     Non-tag line
 
-Invalid markup:
+The following markup is invalid:
 
-    \tag First line
-        Second line
-       Third line
+    \tag Rest of line
+        First line
+       Second line
     Non-tag line
 
-Here `Third line`'s indent is less then `Second line`'s
+Here `Second line`'s indent is less then `First line`'s and thus it is invalid markup, parse error must be thrown.
 
 ##### Parsing: empty `<rest of line>`
-All `<tag line k>` lines are attached to tag `<tagname>`, then parsed recursively.
+For every block tag, all `<tag line k>` lines are dedented by *m* characters, where *m* is indent of `<tag contents line 1>`, then attached to tag `<tagname>`, then parsed recursively.
 
-Block tags are typed at the beginning of the line, possibly after several spaces that mark *indent* of a tag.  
-Block tag starts with *tag beginning character* and ends with the whitespace or newline character. All the lines below the block tag
-which indent is greater than tag's indent are appended to the tag. Tag is closed on dedent. E.g.
+##### Examples
+Let `allowed_tags = {'tag', 'othertag'}`.
+
+Markup:
+
+    \tag
+        First line
+        Second line
+    Non-tag line
+
+Tree:
+
+    <_root><tag>First line
+    Second line
+    </tag>Non-tag line</_root>
+
+Markup:
 
     \tag
         Hello
@@ -63,16 +85,66 @@ which indent is greater than tag's indent are appended to the tag. Tag is closed
         How are you?
     I'm fine
     
-will be translated into the following XML tree:
+Tree:
 
-    <tag>Hello
+    <_root><tag>Hello
     <othertag>I'm indentml
     </othertag>How are you?
-    </tag>I'm fine
+    </tag>I'm fine</_root>
 
-The *rest of a line* where block tag begins will be attached to that tag either, but it is handled a bit differently
-if it contains other valid block tags or a *separator character*. Every block tag begins new line.
-For example:
+Markup:
+
+    \tag
+        \othertag
+            I'm indentml
+    Bye
+
+Tree:
+
+    <_root><tag><othertag>I'm indentml
+    </othertag></tag>Bye</_root>
+
+Markup:
+
+    \tag
+      Hello
+         World
+
+Tree:
+
+    <_root><tag>Hello
+       World</tag></_root>
+
+Notice three whistespaces before `World`: line `Hello` has indent 2 and line `World` has indent 5, so after parsing line `World` has indent 5-2=3.
+
+##### Parsing: non-empty `<rest of line>`
+If non-empty `<rest of line>` provided, the following transformations are done before parsing. First, let us decompose `<rest of line>` in the following way (here and below we use regex notation to construct new grammars from already described; the resulting grammar can be non-regular):
+
+    <rest of line> = (<CHUNK><SEPARATOR>)*<CHUNK>
+
+where `<SEPARATOR>` is separator character and `<CHUNK>` is a substring with the following property: if it contains the beginning of inline tag (see below), it contains the whole inline tag with its contents (e.g. `<CHUNK>` cannot be equal to `\inlinetag{test` provided that `inlinetag` is allowed inline tag).
+
+Every chunk is decomposed in the following way:
+
+    <chunk> = (?<TAG FREE TEXT>)(<BLOCKTAG>|<INLINETAG>(?TAG FREE TEXT))*
+
+where `<TAG FREE TEXT>` does not contain valid block or inline tags, `<INLINETAG>` is valid inline tag with contents and
+
+    <BLOCKTAG> = <tag beginning character><tagname><TAG FREE REST OF LINE>
+
+where `<TAG FREE REST OF LINE>` does not contain valid block or inline tags.
+
+Then `<chunk>` is replaced with several lines, each line is one of the elements described above: `<TAG FREE TEXT>`, `<BLOCKTAG>` or `<INLINETAG>`.
+
+If there are only one chunk, the resulting lines are prepended to `tag`'s contents before `<tag contents line 1>`.
+
+If the number of chunks is greater than 1, every chunk is attached to its own `_item` tag, all `<tag contents line X>` are attached to the last `_item` tag and all `_item` tags are attached to `tag`.
+
+##### Examples
+
+Let `allowed_tags = {'image', 'src', 'width'}`.
+
+Markup:
 
     \image \src http://example.com \width 100%
         Some image
@@ -86,11 +158,13 @@ Is equivalent to
             100%
         Some image
 
-If *separator character* presented, the line is splitted by this character and every part is attached to its own `_item` tag. For example:
+Let `allowed_tags = {'a'}`.
+
+Markup
 
     \a http://example.com | some example
     
-Is translated to
+is translated to
 
     \a
         \_item 
@@ -100,14 +174,70 @@ Is translated to
         
 This allows to add simple list-like structures without much efforts.
 
-Tag name doesn't necessary should be valid Python identifier, e.g. one can introduce markdown-style header tags like
+Let `allowed_tags = {'foo', 'bar'}`
 
-    \### I'm header of 3'd level
-    \#### And I'm header of 4'th level
+Markup
 
-Tag name cannot contain space-like characters, opening brackets `{` and `[`, separator character (default `|`) 
-and ampresand `&` (as it is used internally to escape special characters). By convention, tag name should not begin with 
-the underscore `_` as it is reserved for internal uses (like `_item` tags).
+    \foo Hello \bar World
+
+is translated to
+
+    \foo
+         Hello
+         \bar 
+             World
+
+Markup
+
+    \foo Hello | Brave \bar New World
+
+is translated to
+
+     \foo
+         \_item
+             Hello
+         \_item
+             Brave
+             \bar
+                  New World
+
+Markup
+
+    \foo Hello | World
+        This is a test
+
+is translated to
+
+     \foo
+         \_item
+             Hello
+         \_item
+             World
+             This is a test
+
+Markup
+
+    \foo Hello \bar[a|b] World
+
+is translated to
+
+    \foo
+        Hello 
+        \bar[a|b]
+         World
+
+Let `allowed_tags = {'foo', 'bar', 'baz}`
+
+Markup
+
+     \foo \bar Hello \baz[a|b] World
+
+is translated to
+
+     \foo
+         \bar Hello 
+         \baz[a|b]
+          World
 
 #### Inline tags
 Inline tags are started with *tag beginning character* and ended by bracket: `{` or `[`. Type of bracket affects the 
