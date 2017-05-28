@@ -302,4 +302,14 @@ Here the contents of `pythoncode` tag is
 
 Note four whitespaces before `print`.
 
+If a line has an indent that is less than *base indent*, it MUST be equal to the indent of one of open block tags. Than     
+all the tags up to that one (including that one) will be closed.
+
+For example, the following is forbidden:
+
+    \code
+        some string with indent 4
+      some string with indent 2
+
+
 It is possible to use any indent values but multiples of 4 are recommended (like [PEP-8](https://www.python.org/dev/peps/pep-0008/)).
