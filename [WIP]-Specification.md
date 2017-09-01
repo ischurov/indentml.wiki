@@ -126,7 +126,7 @@ where `<SEPARATOR>` is separator character and `<CHUNK>` is a substring with the
 
 Every chunk is decomposed in the following way:
 
-    <chunk> = (?<TAG FREE TEXT>)(<BLOCKTAG>|<INLINETAG>(?TAG FREE TEXT))*
+    <chunk> = (?<TAG FREE TEXT>)(<BLOCKTAG>|<INLINETAG>(?<TAG FREE TEXT>))*
 
 where `<TAG FREE TEXT>` does not contain valid block or inline tags, `<INLINETAG>` is valid inline tag with contents and
 
@@ -136,9 +136,11 @@ where `<TAG FREE REST OF LINE>` does not contain valid block or inline tags.
 
 Then `<chunk>` is replaced with several lines, each line is one of the elements described above: `<TAG FREE TEXT>`, `<BLOCKTAG>` or `<INLINETAG>`.
 
-If there is only one chunk, the resulting lines are prepended to `tag`'s contents before `<tag contents line 1>`.
+The resulting lines from the first chunk are prepended to `tag`'s contents before `<tag contents line 1>`.
 
-If the number of chunks is greater than 1, every chunk is attached to its own `_item` tag, all `<tag contents line X>` are attached to the last `_item` tag and all `_item` tags are attached to `tag`.
+If there are more than one chunk present, for every chunk beginning with the second one, its own tag `\_item` is created. The content of the corresponding chunk is attached to its `\_item` tag. Then all `\_item` tags are attached to the current tag, after the content of the first chunk.
+
+If there's more than one chunk present, tag must contain only `<rest of line>` part, so `<tag contents line 1>` must be empty.
 
 ##### Examples
 
@@ -167,12 +169,23 @@ Markup
 is translated to
 
     \a
-        \_item 
-            http://example.com
+        http://example.com
         \_item
             some example
         
 This allows to add simple list-like structures without much efforts.
+
+Let `allowed tags = {'keywords'}`
+
+Markup
+
+    \keywords | linear | dimension-one | autonomous
+
+is translated to
+    \keywords
+        \_item linear
+        \_item dimension-one
+        \_item autonomous
 
 Let `allowed_tags = {'foo', 'bar'}`
 
@@ -206,14 +219,7 @@ Markup
     \foo Hello | World
         This is a test
 
-is translated to
-
-     \foo
-         \_item
-             Hello
-         \_item
-             World
-             This is a test
+is invalid
 
 Markup
 
@@ -242,7 +248,7 @@ is translated to
 #### Inline tags
 Inline tags are started with *tag beginning character* and ended by bracket: `{` or `[`. Type of bracket affects the 
 processing. *Tag contents* is everything between its opening bracket and corresponding closing bracket. 
-It can spread over several lines — in this case all physical lines are joined into one logical lines (i.e. all linebreaks are treated as if there were escaped).
+It can spread over several lines — in this case all physical lines are joined into one logical lines (i.e. all linebreaks are treated as if they were escaped).
 
 Brackets (of the same kind) inside the tag should be either balanced or escaped.
 
@@ -279,9 +285,8 @@ Another example:
 Is equivalent to
     
     \ref
-        \_item 
-            Theorem
-            \nonumber
+        Theorem
+        \nonumber
         \_item 
             thm:existence
 
