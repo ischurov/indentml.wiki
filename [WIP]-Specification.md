@@ -92,19 +92,19 @@ should be converted to
 ##### Parsing: block tag contents
 Now we assume that `<line 0>` is empty.
 
-For every block tag, all `<line k>` lines are dedented by *m* characters, where *m* is an indent of `<line 1>`, then parsed recursively according to the algorithm below and the resulting tree is attached to node `<tagname>`.
+For every block tag, all `<line k>` lines are dedented by *m* characters, where *m* is an indent of `<line 1>`, then parsed recursively according to the algorithm below, and the resulting tree is attached to node `<tagname>`.
 
-Lines should be processed one by one. If current line begins with block tag, it should be processed recursively. Otherwise, it should be scanned from left to right, and all characters must be added to the current tag contents, until one of the following occurs:
+Lines should be processed one by one. If current line begins with block tag, this line must be preprocessed as described above. Otherwise, line should be scanned from left to right, and all characters must be added to the current tag contents, until one of the following occurs:
 
 1. EOL or EOF.
 2. block tag.
 3. inline tag.
 
-If EOL occured, we should proceed to the next line.
+If EOL occurred, we should proceed to the next line.
 
-If block tag occured (not at the beginning of the line), the rest of line should be attached to that tag and processed recursively.
+If block tag occurred (not at the beginning of the line), let us call it *second block tag*. The rest of the line should be scanned again until EOL/EOF or other block tag (call it *third block it*) reached. Everything in between must be added to second block tag, then we have to proceed where stopped. During scanning we must skip any inline block tags with its contents.
 
-If inline tag occured, the end of its content should be located (possibly several lines below), inline tag must be parsed with the appropriate algorithm (see below) and added the tree, then the processing must be continued just after the end of inline tag contents.
+If inline tag occurred, the end of its content should be located (possibly several lines below), inline tag must be parsed with the appropriate algorithm (see below) and added to the tree, then the processing must be continued just after the end of inline tag contents.
 
 
 ##### Examples without inline tags
