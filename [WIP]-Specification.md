@@ -140,7 +140,7 @@ The resulting lines from the first chunk are prepended to `tag`'s contents befor
 
 If there are more than one chunk present, for every chunk beginning with the second one, its own tag `\_item` is created. The content of the corresponding chunk is attached to its `\_item` tag. Then all `\_item` tags are attached to the current tag, after the content of the first chunk.
 
-If there's more than one chunk present, tag must contain only `<rest of line>` part, so `<tag contents line 1>` must be empty.
+If there's more than one chunk present, tag must contain only `<rest of line>` part, so `<tag contents line 1>` must not exist.
 
 ##### Examples
 
