@@ -175,7 +175,7 @@ is translated to
         
 This allows to add simple list-like structures without much efforts.
 
-Let `allowed tags = {'keywords'}`
+Let `allowed_tags = {'keywords'}`
 
 Markup
 
