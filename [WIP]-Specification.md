@@ -1,7 +1,7 @@
 ### Notation and definitions
 In what follows, angle brackets are used to specify placeholders (e.g. `<tagname>`), `r"…"` is used to specify regular expressions and words that satisfy them. 
 
-*EOL* is `r"\n|\r\n"` (i.e. any of `\n` or `\r\n`). *Line* is a sequence of symbols that terminates with unescaped (see below) EOL or end of document and does not contain other unescaped EOLs. *Indent* of a line is a number of whitespaces at the beginning of the line, before first non-space (`r"\S"`) character. Tabs are forbidden at the beginning of a line (just like in YAML).
+*EOL* is `r"\n|\r\n"` (i.e. any of `\n` or `\r\n`). *Line* is a sequence of symbols between too unescaped (see below) EOLs or beginning of document / end of document that does not contain other unescaped EOLs. *Indent* of a line is a number of whitespaces at the beginning of the line, before first non-space (`r"\S"`) character. Tabs are forbidden at the beginning of a line.
 
 ### Syntax
 #### Special characters
